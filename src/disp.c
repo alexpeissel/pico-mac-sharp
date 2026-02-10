@@ -9,7 +9,7 @@
 #include "pico/stdlib.h"
 #include "hardware/spi.h"
 
-#define SPI_INSTANCE spi0
+#define SPI_INSTANCE spi1
 
 static uint8_t vcom_state = 0;
 
@@ -34,8 +34,10 @@ void disp_init() {
     gpio_set_dir(DISP_SPI_CS, GPIO_OUT);
     gpio_put(DISP_SPI_CS, 0); 
     
-    sleep_ms(10);
+    sleep_ms(100);
     disp_clear();
+    sleep_ms(1);
+    gpio_put(DISP_SPI_CS, 0);
 }
 
 void disp_refresh(const uint8_t *fb_data, size_t len) {
@@ -49,6 +51,7 @@ void disp_refresh(const uint8_t *fb_data, size_t len) {
 
     // 1. Send Update Command
     spi_write_blocking(SPI_INSTANCE, &cmd, 1);
+    uint8_t line_buf[DISP_LINE_BYTES];
 
     for (int y = 0; y < DISP_HEIGHT; y++) {
         // 2. Send Line Address (1-indexed and bit-reversed)
@@ -57,7 +60,10 @@ void disp_refresh(const uint8_t *fb_data, size_t len) {
 
         // 3. Send Data (50 bytes for 400 pixels)
         const uint8_t *row_ptr = &fb_data[y * DISP_LINE_BYTES];
-        spi_write_blocking(SPI_INSTANCE, row_ptr, DISP_LINE_BYTES);
+        for (int i = 0; i < DISP_LINE_BYTES; i++) {
+            line_buf[i] = (uint8_t)(row_ptr[i] ^ 0xFF);
+        }
+        spi_write_blocking(SPI_INSTANCE, line_buf, DISP_LINE_BYTES);
 
         // 4. Send 8-bit trailer per line
         spi_write_blocking(SPI_INSTANCE, &trailer, 1);
@@ -76,7 +82,9 @@ void disp_clear() {
     uint8_t trailer = 0x00;
 
     gpio_put(DISP_SPI_CS, 1);
+    sleep_ms(2);
     spi_write_blocking(SPI_INSTANCE, &cmd, 1);
     spi_write_blocking(SPI_INSTANCE, &trailer, 1);
+    sleep_ms(2);
     gpio_put(DISP_SPI_CS, 0);
 }
