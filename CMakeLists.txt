@@ -35,8 +35,10 @@ set(SD_RX 4 CACHE STRING "SD SPI RX pin")
 set(SD_SCK 2 CACHE STRING "SD SPI SCK pin")
 set(SD_CS 5 CACHE STRING "SD SPI CS pin")
 set(SD_MHZ 5 CACHE STRING "SD SPI speed in MHz")
-option(USE_VGA_RES "Video uses VGA (640x480) resolution" OFF)
-set(VIDEO_PIN 18 CACHE STRING "Video GPIO base pin (followed by VS, CLK, HS)")
+
+set(DISP_SPI_MOSI 27 CACHE STRING "DISP SPI TX pin")
+set(DISP_SPI_CLK 26 CACHE STRING "DISP SPI SCK pin")
+set(DISP_SPI_CS 28 CACHE STRING "DISP SPI CS pin")
 
 # See below, -DMEMSIZE=<size in KB> will configure umac's memory size,
 # overriding defaults.
@@ -86,15 +88,7 @@ if (USE_SD)
    add_compile_definitions(SD_TX=${SD_TX} SD_RX=${SD_RX} SD_SCK=${SD_SCK} SD_CS=${SD_CS} SD_MHZ=${SD_MHZ})
 endif()
 
-if (USE_VGA_RES)
-   add_compile_definitions(USE_VGA_RES=1)
-   add_compile_definitions(DISP_WIDTH=640)
-   add_compile_definitions(DISP_HEIGHT=480)
-else()
-   add_compile_definitions(DISP_WIDTH=512)
-   add_compile_definitions(DISP_HEIGHT=342)
-endif()
-add_compile_definitions(GPIO_VID_BASE=${VIDEO_PIN})
+add_compile_definitions(DISP_SPI_MOSI=${DISP_SPI_MOSI} DISP_SPI_CLK=${DISP_SPI_CLK} DISP_SPI_CS=${DISP_SPI_CS})
 
 if (TARGET tinyusb_device)
   add_executable(firmware
@@ -102,6 +96,7 @@ if (TARGET tinyusb_device)
     src/video.c
     src/kbd.c
     src/hid.c
+    src/disp.c
     ${EXTRA_SD_SRC}
 
     ${UMAC_SOURCES}
@@ -125,6 +120,7 @@ if (TARGET tinyusb_device)
     hardware_dma
     hardware_pio
     hardware_sync
+    hardware_spi
     ${EXTRA_SD_LIB}
     )
 
@@ -136,8 +132,6 @@ if (TARGET tinyusb_device)
     incbin
     )
 
-  pico_generate_pio_header(firmware ${CMAKE_CURRENT_LIST_DIR}/src/pio_video.pio)
-
   pico_enable_stdio_uart(firmware 1)
 
   # Needed for UF2:
@@ -146,4 +140,3 @@ if (TARGET tinyusb_device)
 elseif(PICO_ON_DEVICE)
    message(WARNING "not building firmware because TinyUSB submodule is not initialized in the SDK")
 endif()
-

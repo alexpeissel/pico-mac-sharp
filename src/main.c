@@ -38,6 +38,7 @@
 #include "pico/time.h"
 #include "hw.h"
 #include "video.h"
+#include "disp.h"
 #include "kbd.h"
 
 #include "bsp/rp2040/board.h"
@@ -109,6 +110,7 @@ static void     poll_umac()
         if (p_vsync >= 16667) {
                 /* FIXME: Trigger this off actual vsync */
                 umac_vsync_event();
+                video_task(); 
                 last_vsync = now;
         }
         if (p_1hz >= 1000000) {
@@ -270,6 +272,9 @@ int     main()
 	stdio_init_all();
         io_init();
 
+        printf("Initialising display\n");
+        disp_init();
+
         multicore_launch_core1(core1_main);
 
 	printf("Starting, init usb\n");
@@ -284,4 +289,3 @@ int     main()
 
 	return 0;
 }
-

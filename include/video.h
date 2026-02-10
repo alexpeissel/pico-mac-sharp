@@ -26,8 +26,9 @@
 #ifndef VIDEO_H
 #define VIDEO_H
 
-#include <inttypes.h>
+#include <stdint.h>
 
-void    video_init(uint32_t *framebuffer);
+void video_init(uint32_t *framebuffer);
+void video_task(void); // Add this prototype
 
 #endif
